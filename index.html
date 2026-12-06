@@ -11,8 +11,13 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Mood Cards">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="theme-color" content="#1d5a3e">
-<script>try{var s=localStorage.getItem("moodcards.skin");if(s)document.documentElement.dataset.skin=s}catch(e){}</script>
+<meta name="theme-color" content="#f2f2f7">
+<script>(function(){var d=document.documentElement,k="table",m="";
+try{k=localStorage.getItem("moodcards.skin")||"table";m=localStorage.getItem("moodcards.moodbg")||""}catch(e){}
+var T={table:["#22634a","#183f2d"],notebook:["#fbfaf6","#1b1e26"],native:["#f2f2f7","#000000"]};
+if(k!=="mood"&&!T[k])k="table";d.dataset.skin=k;if(m)d.style.setProperty("--moodbg",m);
+var dk=window.matchMedia&&matchMedia("(prefers-color-scheme: dark)").matches;
+document.querySelector('meta[name="theme-color"]').setAttribute("content",k==="mood"?(m||"#347872"):T[k][dk?1:0]);})();</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;800&family=Caveat:wght@500;700&family=Inter:wght@400;500;600;700&family=Libre+Caslon+Text:wght@400;700&display=swap" rel="stylesheet">
@@ -32,7 +37,7 @@
 }
 [data-skin=notebook]{
   --fd:Caveat,"Bradley Hand",cursive;--fu:Inter,system-ui,sans-serif;
-  --bg:#fbfaf6;--bgimg:linear-gradient(to right,transparent 0 36px,#f0b4b4 36px 37.5px,transparent 37.5px),repeating-linear-gradient(to bottom,transparent 0 31px,#d6e4f3 31px 32px);
+  --bg:#fbfaf6;--bgimg:repeating-linear-gradient(to bottom,transparent 0 31px,#d6e4f3 31px 32px);
   --ink:#1f3a8a;--mut:#5d6b8f;--panel:rgba(255,255,255,.75);--sep:#d6e4f3;--sheet:#fbfaf6;
   --b1:#1f3a8a;--b1i:#fff;--b2:transparent;--b2i:#1f3a8a;--b2b:#1f3a8a;
   --tab:rgba(251,250,246,.96);--tabi:#8b97b6;--taba:#1f3a8a;
@@ -41,7 +46,6 @@
   --numf:700 54px var(--fd);--labf:600 22px var(--fd);--wordf:700 44px var(--fd);--glf:500 20px var(--fd);
   --h1:700 46px var(--fd);--scoref:700 120px var(--fd);
   --pos:#2e7d4f;--neg:#c0392b;--line:#1f3a8a;--dot:#1f3a8a;--now:#d9342b;--grid:#d6e4f3;
-  --padl:52px;
 }
 [data-skin=native]{
   --fd:-apple-system,"SF Pro Display",system-ui,sans-serif;--fu:-apple-system,"SF Pro Text",system-ui,sans-serif;
@@ -67,7 +71,7 @@
 }
 @media (prefers-color-scheme:dark){
   [data-skin=table]{--bgimg:radial-gradient(120% 85% at 50% 28%,#1f5c3f 0%,#143f2c 55%,#0a2518 100%);--bg:#143f2c;--sheet:#11382a;--tab:rgba(6,26,17,.94)}
-  [data-skin=notebook]{--bg:#1b1e26;--bgimg:linear-gradient(to right,transparent 0 36px,#5e3038 36px 37.5px,transparent 37.5px),repeating-linear-gradient(to bottom,transparent 0 31px,#283042 31px 32px);
+  [data-skin=notebook]{--bg:#1b1e26;--bgimg:repeating-linear-gradient(to bottom,transparent 0 31px,#283042 31px 32px);
     --ink:#b9c9ff;--mut:#8792b0;--panel:rgba(30,34,44,.8);--sep:#2c3446;--sheet:#1b1e26;--b1:#b9c9ff;--b1i:#1b1e26;--b2i:#b9c9ff;--b2b:#b9c9ff;
     --tab:rgba(27,30,38,.96);--tabi:#6f7a96;--taba:#b9c9ff;--deck:#2a2f3b;--front:#262b38;--fink:#c9d6ff;--back:#3b3624;--bink:#f1e7c0;--hi:#c9d6ff;
     --pos:#6fd39a;--neg:#ff8a80;--line:#b9c9ff;--dot:#b9c9ff;--now:#ff8a80;--grid:#2c3446}
@@ -133,7 +137,6 @@ h2.sh{font:600 13px var(--fu);color:var(--mut);margin:24px 4px 8px}
 .stack::before,.stack::after{content:"";position:absolute;inset:0;border-radius:var(--rc);background:var(--deck)}
 .stack::before{transform:rotate(-4.5deg) translate(-7px,4px);opacity:.75}
 .stack::after{transform:rotate(3.5deg) translate(7px,6px);opacity:.9}
-[data-skin=notebook] .stack{transform:rotate(-1.2deg)}
 #card{position:absolute;inset:0;z-index:1;perspective:1400px;touch-action:none;cursor:pointer;border-radius:var(--rc)}
 #card.in{animation:deal .34s cubic-bezier(.2,.8,.3,1)}
 @keyframes deal{from{transform:translateX(56px) rotate(6deg);opacity:0}to{transform:none;opacity:1}}
@@ -163,8 +166,8 @@ h2.sh{font:600 13px var(--fu);color:var(--mut);margin:24px 4px 8px}
 [data-skin=table] .front .pip{color:var(--hi)}
 .pip{display:none}
 /* notebook: index card front, sticky note back */
-[data-skin=notebook] .front{background-image:linear-gradient(#e57373,#e57373),repeating-linear-gradient(to bottom,transparent 0 33px,#d6e4f3 33px 34px);background-size:100% 2px,100% 100%;background-position:0 52px,0 18px;background-repeat:no-repeat,repeat}
-@media (prefers-color-scheme:dark){[data-skin=notebook] .front{background-image:linear-gradient(#8a4049,#8a4049),repeating-linear-gradient(to bottom,transparent 0 33px,#323a4d 33px 34px)}}
+[data-skin=notebook] .front{background-image:linear-gradient(#e57373,#e57373),linear-gradient(#e57373,#e57373),repeating-linear-gradient(to bottom,transparent 0 33px,#d6e4f3 33px 34px);background-size:100% 2px,100% 2px,100% 100%;background-position:0 106px,0 calc(100% - 106px),0 18px;background-repeat:no-repeat,no-repeat,repeat}
+@media (prefers-color-scheme:dark){[data-skin=notebook] .front{background-image:linear-gradient(#8a4049,#8a4049),linear-gradient(#8a4049,#8a4049),repeating-linear-gradient(to bottom,transparent 0 33px,#323a4d 33px 34px)}}
 [data-skin=notebook] .lab{margin-top:0}
 /* native: frosted glass */
 [data-skin=native] .face{border:1px solid rgba(255,255,255,.55)}
@@ -385,11 +388,13 @@ function compute(r){let pa=0,na=0;for(const x of WORDS){const v=r[x.w]||0;if(x.s
 const STOPS=[[0,[44,52,74]],[30,[50,82,120]],[50,[52,120,114]],[70,[172,110,40]],[100,[208,80,54]]];
 function moodCol(s){s=Math.max(0,Math.min(100,s));let k=0;while(k<STOPS.length-2&&s>STOPS[k+1][0])k++;const[a,c1]=STOPS[k],[b,c2]=STOPS[k+1],t=(s-a)/(b-a);
   const f=dark.matches?.8:1;return"rgb("+c1.map((v,j)=>Math.round((v+(c2[j]-v)*t)*f)).join(",")+")"}
-const THEME={table:["#1d5a3e","#143f2c"],notebook:["#fbfaf6","#1b1e26"],native:["#f2f2f7","#000000"]};
+const THEME={table:["#22634a","#183f2d"],notebook:["#fbfaf6","#1b1e26"],native:["#f2f2f7","#000000"]};
 const skin=()=>SKINS.includes(root.dataset.skin)?root.dataset.skin:"table";
 const baseMood=()=>{const s=sorted();return s.length?s[s.length-1].score:50};
-function setThemeColor(){const k=skin();document.querySelector('meta[name="theme-color"]').content=k==="mood"?getComputedStyle(root).getPropertyValue("--moodbg").trim()||"#3f7f7a":THEME[k][dark.matches?1:0]}
-function setMood(s){root.style.setProperty("--moodbg",moodCol(s));if(skin()==="mood")setThemeColor()}
+function setThemeColor(){const k=skin(),c=k==="mood"?(getComputedStyle(root).getPropertyValue("--moodbg").trim()||"#347872"):THEME[k][dark.matches?1:0];
+  const old=document.querySelector('meta[name="theme-color"]');if(old&&old.content===c)return;
+  const m=document.createElement("meta");m.name="theme-color";m.content=c;if(old)old.replaceWith(m);else document.head.appendChild(m)}
+function setMood(s){const c=moodCol(s);root.style.setProperty("--moodbg",c);try{localStorage.setItem("moodcards.moodbg",c)}catch(e){}if(skin()==="mood")setThemeColor()}
 function applySkin(k){if(!SKINS.includes(k))k="table";root.dataset.skin=k;try{localStorage.setItem(SKEY,k)}catch(e){}
   for(const b of document.querySelectorAll(".skin"))b.setAttribute("aria-pressed",b.dataset.k===k);setThemeColor();draw()}
 for(const b of document.querySelectorAll(".skin"))b.addEventListener("click",()=>applySkin(b.dataset.k));
