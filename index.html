@@ -331,7 +331,7 @@ details.lrowd>summary{list-style:none}details.lrowd>summary::-webkit-details-mar
     <p>Twenty words from the PANAS mood scale (Watson, Clark &amp; Tellegen, 1988), each rated 0 to 3. Your score is the positive total minus the negative total, scaled to 0–100%. 50% means they balance out.</p>
     <p>Check-ins are stored only on this device and never sent anywhere. Back up now and then so you keep them if you change or lose your phone.</p>
     <p>A personal tracker, not a diagnostic tool.</p>
-    <p>Version 4</p>
+    <p>Version 5</p>
   </div>
 </section>
 
@@ -393,12 +393,24 @@ const THEME={table:["#22634a","#183f2d"],notebook:["#fbfaf6","#1b1e26"],native:[
 const skin=()=>SKINS.includes(root.dataset.skin)?root.dataset.skin:"table";
 const baseMood=()=>{const s=sorted();return s.length?s[s.length-1].score:50};
 function setThemeColor(){const k=skin(),c=k==="mood"?(getComputedStyle(root).getPropertyValue("--moodbg").trim()||"#347872"):THEME[k][dark.matches?1:0];
-  const old=document.querySelector('meta[name="theme-color"]');if(old&&old.content===c)return;
-  const m=document.createElement("meta");m.name="theme-color";m.content=c;if(old)old.replaceWith(m);else document.head.appendChild(m)}
+  const m=document.querySelector('meta[name="theme-color"]');if(m&&m.getAttribute("content")!==c)m.setAttribute("content",c)}
 function setMood(s){const c=moodCol(s);root.style.setProperty("--moodbg",c);try{localStorage.setItem("moodcards.moodbg",c)}catch(e){}if(skin()==="mood")setThemeColor()}
 function applySkin(k){if(!SKINS.includes(k))k="table";root.dataset.skin=k;try{localStorage.setItem(SKEY,k)}catch(e){}
   for(const b of document.querySelectorAll(".skin"))b.setAttribute("aria-pressed",b.dataset.k===k);setThemeColor();draw()}
-for(const b of document.querySelectorAll(".skin"))b.addEventListener("click",()=>applySkin(b.dataset.k));
+/* The iPhone only reliably colours its status bar when the app loads, so a new look reloads the app,
+   keeping the open tab and any check-in in progress. */
+const RKEY="moodcards.resume";
+for(const b of document.querySelectorAll(".skin"))b.addEventListener("click",()=>{
+  const k=b.dataset.k;if(k===skin())return;
+  try{localStorage.setItem(SKEY,k);sessionStorage.setItem(RKEY,JSON.stringify({tab:"more",mode,i,deck:deck.map(x=>x.w),ratings}))}catch(e){applySkin(k);return}
+  document.body.style.opacity="0";setTimeout(()=>location.reload(),120)});
+function resume(){let r=null;try{r=JSON.parse(sessionStorage.getItem(RKEY)||"null");sessionStorage.removeItem(RKEY)}catch(e){}
+  if(!r)return null;
+  if(r.mode==="check"&&Array.isArray(r.deck)&&r.deck.length===WORDS.length&&r.i>0&&r.i<WORDS.length){
+    const by=Object.fromEntries(WORDS.map(x=>[x.w,x])),d=r.deck.map(w=>by[w]);
+    if(d.every(Boolean)){deck=d;i=r.i;ratings={};for(const w of r.deck.slice(0,r.i))if(r.ratings&&r.ratings[w]!==undefined)ratings[w]=clamp(r.ratings[w],0,3);
+      setMode("check");renderCard();setMood(liveScore());r.restored=true}}
+  return r}
 dark.addEventListener?.("change",()=>{setMood(currentMood());setThemeColor()});
 
 /* ----- tabs ----- */
@@ -568,8 +580,10 @@ $("copy").addEventListener("click",async()=>{
 $("dateSub").textContent=fmt(today,{weekday:"long",day:"numeric",month:"long"});
 entries=load();
 applySkin(skin());
-if(entries.has(today))showTodayResult();else startCheck();
+const back=resume();
+if(!back||!back.restored){if(entries.has(today))showTodayResult();else startCheck()}
 renderHistory();
+if(back&&TABS.includes(back.tab))showTab(back.tab);
 try{navigator.storage?.persist?.()}catch(e){}
 if("serviceWorker" in navigator)window.addEventListener("load",()=>{navigator.serviceWorker.register("sw.js").catch(()=>{})});
 }
