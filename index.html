@@ -306,6 +306,15 @@ details.lrowd>summary{list-style:none}details.lrowd>summary::-webkit-details-mar
 .about{padding:12px 14px;font-size:14px;color:var(--mut)}
 .about p{margin:0 0 8px}.about p:last-child{margin:0}
 #csvBox{margin:0 14px 14px;width:calc(100% - 28px);font-size:13px}
+.fl{display:block;font-size:13px;color:var(--mut);margin:10px 0 0}
+.fl input{display:block;width:100%;margin-top:4px;min-height:44px;font:16px var(--fu);color:var(--ink);background:var(--bg);border:1px solid var(--sep);border-radius:10px;padding:8px 12px}
+.imp .note2{margin-top:10px}
+div.lrow{cursor:default}div.lrow b{font-weight:500}
+.lrow.danger span{color:inherit}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px;vertical-align:1px;background:var(--mut)}
+#syncOn>:not(:first-child),#syncSetup{border-top:1px solid var(--sep)}
+.dot.ok{background:var(--pos)}.dot.bad{background:var(--neg)}
+[data-skin=mood] .dot.ok{background:#fff}
 </style>
 <section class="panel" id="p-more" hidden>
   <header class="ph"><h1>More</h1></header>
@@ -326,12 +335,36 @@ details.lrowd>summary{list-style:none}details.lrowd>summary::-webkit-details-mar
         <div class="row"><button class="btn1" id="impGo" type="button">Import</button><span id="impMsg" class="msg" role="status"></span></div></div></details></li>
     <li><button class="lrow" id="copy" type="button">Copy as CSV<span id="copyMsg">For a spreadsheet</span></button><textarea id="csvBox" hidden readonly aria-label="CSV export"></textarea></li>
   </ul>
+  <h2 class="sh">Encrypted sync</h2>
+  <div class="group" id="syncBox">
+    <div id="syncOff">
+      <div class="about">Keeps an encrypted copy of your check-ins in a private GitHub repository and merges changes between phones. Only your passphrase can unlock it.</div>
+      <details class="lrowd" id="syncSetup"><summary class="lrow">Set up sync<span>Repository, token, passphrase</span></summary>
+        <form class="imp" id="syncForm" autocomplete="off">
+          <label class="fl">Private repository<input id="sRepo" placeholder="yourname/mood-cards-data" autocapitalize="off" autocorrect="off" spellcheck="false"></label>
+          <label class="fl">Access token<input id="sTok" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="github_pat_…"></label>
+          <label class="fl">Passphrase<input id="sPass" type="password" autocomplete="new-password"></label>
+          <label class="fl">Passphrase again<input id="sPass2" type="password" autocomplete="new-password"></label>
+          <p class="note2">Use the same passphrase on every phone. At least 10 characters. It can't be recovered if you forget it, so keep it in your password manager.</p>
+          <div class="row"><button class="btn1" id="sGo" type="submit">Connect</button><span id="sMsg" class="msg" role="status"></span></div>
+        </form></details>
+    </div>
+    <div id="syncOn" hidden>
+      <div class="lrow"><b>Status</b><span><i class="dot" id="syncDot"></i><span id="syncStat">–</span></span></div>
+      <div class="lrow"><b>Repository</b><span id="syncRepo"></span></div>
+      <form class="imp" id="unlockForm" hidden><p>Enter your passphrase to resume syncing on this phone.</p>
+        <label class="fl">Passphrase<input id="uPass" type="password" autocomplete="current-password"></label>
+        <div class="row"><button class="btn1" type="submit">Unlock</button><span id="uMsg" class="msg" role="status"></span></div></form>
+      <button class="lrow" id="syncNow" type="button">Sync now<span></span></button>
+      <button class="lrow danger" id="syncOffBtn" type="button">Turn off sync on this phone<span></span></button>
+    </div>
+  </div>
   <h2 class="sh">About</h2>
   <div class="group about">
     <p>Twenty words from the PANAS mood scale (Watson, Clark &amp; Tellegen, 1988), each rated 0 to 3. Your score is the positive total minus the negative total, scaled to 0–100%. 50% means they balance out.</p>
-    <p>Check-ins are stored only on this device and never sent anywhere. Back up now and then so you keep them if you change or lose your phone.</p>
+    <p>Check-ins are stored on this device. If you turn on encrypted sync, they are also saved to your private GitHub repository, encrypted on the phone before they leave it. Without sync, nothing is sent anywhere.</p>
     <p>A personal tracker, not a diagnostic tool.</p>
-    <p>Version 5</p>
+    <p>Version 6</p>
   </div>
 </section>
 
@@ -373,15 +406,16 @@ const parse=s=>{const[y,m,d]=s.split("-").map(Number);return new Date(y,m-1,d)};
 const fmt=(s,o)=>parse(s).toLocaleDateString("en-GB",o||{weekday:"short",day:"numeric",month:"short"});
 const today=ymd(new Date());
 const dark=matchMedia("(prefers-color-scheme: dark)");
-let entries=new Map(),deck=[],i=0,ratings={},fl=0,sp=0,range=30,showAll=false,sheetDate=null;
+let deleted={},entries=new Map(),deck=[],i=0,ratings={},fl=0,sp=0,range=30,showAll=false,sheetDate=null;
 
 /* ----- storage ----- */
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,Math.round(+v||0)));
 const okDate=d=>/^\d{4}-\d\d-\d\d$/.test(d||"");
 function clean(x,d){const r={};for(const w of WORDS){const v=x.ratings?.[w.w];if(v!==undefined&&v!=="")r[w.w]=clamp(v,0,3)}
   return{date:d,score:clamp(x.score,0,100),pa:clamp(x.pa,0,30),na:clamp(x.na,0,30),ratings:r,note:String(x.note??"").slice(0,2000),ts:+x.ts||Date.now()}}
-function load(){try{const o=JSON.parse(localStorage.getItem(KEY)||"{}");const m=new Map();for(const[d,x]of Object.entries(o.entries||{}))if(okDate(d)&&x&&Number.isFinite(+x.score))m.set(d,clean(x,d));return m}catch(e){return new Map()}}
-function persist(){try{localStorage.setItem(KEY,JSON.stringify({v:1,entries:Object.fromEntries(entries)}));return true}catch(e){return false}}
+function load(){deleted={};try{const o=JSON.parse(localStorage.getItem(KEY)||"{}");const m=new Map();for(const[d,x]of Object.entries(o.entries||{}))if(okDate(d)&&x&&Number.isFinite(+x.score))m.set(d,clean(x,d));
+  for(const[d,t]of Object.entries(o.deleted||{}))if(okDate(d)&&Number.isFinite(+t))deleted[d]=+t;return m}catch(e){return new Map()}}
+function persist(quiet){try{localStorage.setItem(KEY,JSON.stringify({v:1,entries:Object.fromEntries(entries),deleted}));if(!quiet)scheduleSync();return true}catch(e){return false}}
 const sorted=()=>[...entries.values()].sort((a,b)=>a.date<b.date?-1:1);
 function compute(r){let pa=0,na=0;for(const x of WORDS){const v=r[x.w]||0;if(x.s>0)pa+=v;else na+=v}return{pa,na,score:Math.round((pa-na+30)/60*100)}}
 
@@ -417,7 +451,7 @@ dark.addEventListener?.("change",()=>{setMood(currentMood());setThemeColor()});
 const TABS=["today","history","more"];
 function showTab(t){for(const x of TABS)$("p-"+x).hidden=x!==t;
   for(const b of document.querySelectorAll(".tabs button")){if(b.dataset.tab===t)b.setAttribute("aria-current","page");else b.removeAttribute("aria-current")}
-  if(t==="history")renderHistory()}
+  if(t==="history")renderHistory();if(t==="more")renderSync()}
 for(const b of document.querySelectorAll(".tabs button"))b.addEventListener("click",()=>showTab(b.dataset.tab));
 
 /* ----- today: cards ----- */
@@ -486,7 +520,7 @@ function renderRes(box,date,ctx,msg){
   box.querySelector(".redo")?.addEventListener("click",startCheck);
   const del=box.querySelector(".del");
   del?.addEventListener("click",()=>{if(!del.dataset.sure){del.dataset.sure="1";del.textContent="Tap again to delete";return}
-    entries.delete(date);persist();closeSheet();renderHistory();if(date===today)startCheck()});
+    entries.delete(date);deleted[date]=Date.now();persist();closeSheet();renderHistory();if(date===today)startCheck()});
 }
 function showTodayResult(msg){setMode("result");$("dateSub2").textContent=$("dateSub").textContent;renderRes($("todayRes"),today,"today",msg);setMood(entries.get(today).score)}
 
@@ -576,6 +610,116 @@ $("copy").addEventListener("click",async()=>{
   catch(e){const b=$("csvBox");b.hidden=false;b.value=csv;b.focus();b.select()}
 });
 
+/* ----- encrypted sync (private GitHub repo, AES-GCM with a PBKDF2 passphrase key) ----- */
+const SYKEY="moodcards.sync",GH="https://api.github.com",FILE="moodcards.enc.json",ITER=600000;
+const te=new TextEncoder(),td=new TextDecoder();
+const b64e=u8=>{let x="";for(let k=0;k<u8.length;k+=32768)x+=String.fromCharCode.apply(null,u8.subarray(k,k+32768));return btoa(x)};
+const b64d=t=>Uint8Array.from(atob(String(t).replace(/\s/g,"")),c=>c.charCodeAt(0));
+let S=null,KEYOBJ=null,syncing=false,again=false,syncTimer=null,stat={k:"idle",msg:""};
+try{S=JSON.parse(localStorage.getItem(SYKEY)||"null")}catch(e){S=null}
+const saveS=()=>{try{S?localStorage.setItem(SYKEY,JSON.stringify(S)):localStorage.removeItem(SYKEY)}catch(e){}};
+function idb(){return new Promise((res,rej)=>{const r=indexedDB.open("moodcards",1);r.onupgradeneeded=()=>r.result.createObjectStore("keys");r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)})}
+async function keyOp(mode,fn){const db=await idb();return new Promise((res,rej)=>{const t=db.transaction("keys",mode),q=fn(t.objectStore("keys"));t.oncomplete=()=>res(q&&q.result);t.onerror=()=>rej(t.error)})}
+const keyPut=k=>keyOp("readwrite",st=>st.put(k,"sync")),keyGet=()=>keyOp("readonly",st=>st.get("sync")),keyDel=()=>keyOp("readwrite",st=>st.delete("sync"));
+async function deriveKey(pass,salt,iter){const base=await crypto.subtle.importKey("raw",te.encode(pass),"PBKDF2",false,["deriveKey"]);
+  return crypto.subtle.deriveKey({name:"PBKDF2",hash:"SHA-256",salt,iterations:iter},base,{name:"AES-GCM",length:256},false,["encrypt","decrypt"])}
+async function seal(key,obj){const iv=crypto.getRandomValues(new Uint8Array(12));
+  const ct=new Uint8Array(await crypto.subtle.encrypt({name:"AES-GCM",iv},key,te.encode(JSON.stringify(obj))));
+  return JSON.stringify({app:"mood-cards",v:1,kdf:{name:"PBKDF2",hash:"SHA-256",iterations:S.iter,salt:S.salt},cipher:"AES-GCM",iv:b64e(iv),data:b64e(ct)})}
+async function unseal(key,f){let pt;try{pt=await crypto.subtle.decrypt({name:"AES-GCM",iv:b64d(f.iv)},key,b64d(f.data))}catch(e){throw{kind:"pass"}}return JSON.parse(td.decode(pt))}
+async function gh(method,path,body,token){let r;
+  try{r=await fetch(GH+path,{method,cache:"no-store",headers:{"Authorization":"Bearer "+(token||S.token),"Accept":"application/vnd.github+json","X-GitHub-Api-Version":"2022-11-28",...(body?{"Content-Type":"application/json"}:{})},body:body?JSON.stringify(body):undefined})}
+  catch(e){throw{kind:"offline"}}
+  let j=null;try{j=await r.json()}catch(e){}
+  if(r.status===401)throw{kind:"auth"};
+  return{status:r.status,j}}
+const filePath=repo=>"/repos/"+repo+"/contents/"+FILE;
+function norm(o){const e={},d={};
+  for(const k of Object.keys(o.entries||{}).sort())if(okDate(k)&&o.entries[k]&&Number.isFinite(+o.entries[k].score))e[k]=clean(o.entries[k],k);
+  for(const k of Object.keys(o.deleted||{}).sort())if(okDate(k)&&Number.isFinite(+o.deleted[k]))d[k]=+o.deleted[k];return{entries:e,deleted:d}}
+function merge(a,b){const out={entries:{},deleted:{}};
+  for(const d of new Set([...Object.keys(a.entries),...Object.keys(b.entries),...Object.keys(a.deleted),...Object.keys(b.deleted)])){
+    const e=[a.entries[d],b.entries[d]].filter(Boolean).sort((x,y)=>y.ts-x.ts)[0],del=Math.max(a.deleted[d]||0,b.deleted[d]||0);
+    if(e&&e.ts>del)out.entries[d]=e;else if(del)out.deleted[d]=del}
+  return norm(out)}
+const localState=()=>norm({entries:Object.fromEntries(entries),deleted});
+function applyMerged(m){
+  if(JSON.stringify(m)===JSON.stringify(localState()))return;
+  entries=new Map(Object.entries(m.entries));deleted={...m.deleted};persist(true);renderHistory();
+  if(!$("sheet").hidden&&sheetDate&&!entries.has(sheetDate))closeSheet();
+  if(mode==="result"){if(!entries.has(today))startCheck();else if(!$("todayRes").contains(document.activeElement))renderRes($("todayRes"),today,"today")}
+  else if(mode==="check"&&i===0&&entries.has(today))showTodayResult()}
+function setStat(k,msg){stat={k,msg:msg||""};renderSync()}
+async function sync(){
+  if(!S||!S.on)return;
+  if(syncing){again=true;return}
+  syncing=true;setStat("busy");
+  try{
+    if(!KEYOBJ)KEYOBJ=await keyGet().catch(()=>null);
+    if(!KEYOBJ){setStat("locked");return}
+    for(let attempt=0;;attempt++){
+      const g=await gh("GET",filePath(S.repo));
+      let remote={entries:{},deleted:{}},sha=null;
+      if(g.status===200){sha=g.j.sha;const f=JSON.parse(td.decode(b64d(g.j.content)));if(f.kdf&&f.kdf.salt!==S.salt)throw{kind:"pass"};remote=norm(await unseal(KEYOBJ,f))}
+      else if(g.status!==404)throw{kind:"http",status:g.status};
+      const m=merge(localState(),remote);applyMerged(m);
+      if(g.status===404||JSON.stringify(m)!==JSON.stringify(remote)){
+        const content=b64e(te.encode(await seal(KEYOBJ,{...m,updated:new Date().toISOString()})));
+        const p=await gh("PUT",filePath(S.repo),{message:"Mood Cards sync",content,...(sha?{sha}:{})});
+        if((p.status===409||p.status===422)&&attempt<2)continue;
+        if(p.status!==200&&p.status!==201)throw{kind:"http",status:p.status};
+      }
+      break}
+    S.last=Date.now();saveS();setStat("ok");
+  }catch(e){
+    const k=e&&e.kind;
+    setStat(k==="offline"?"offline":"bad",k==="auth"?"The access token was rejected. It may have expired: turn sync off and set it up again with a new token.":k==="pass"?"The copy online was locked with a different passphrase. Turn sync off and set it up again.":k==="http"?(e.status===403?"The token doesn't have permission to read and write this repository.":e.status===404?"Can't find the repository. Check the token still has access to it.":"GitHub answered with error "+e.status+". It will try again later."):"Something went wrong. It will try again later.");
+  }finally{syncing=false;if(again){again=false;setTimeout(sync,400)}}}
+function scheduleSync(){if(!S||!S.on)return;clearTimeout(syncTimer);syncTimer=setTimeout(sync,1500)}
+const ago=t=>{if(!t)return"never";const m=Math.round((Date.now()-t)/60000);return m<1?"just now":m<60?m+" min ago":m<1440?Math.round(m/60)+" h ago":fmt(ymd(new Date(t)))};
+function renderSync(){
+  const on=!!(S&&S.on);$("syncOff").hidden=on;$("syncOn").hidden=!on;if(!on)return;
+  $("syncRepo").textContent=S.repo;$("unlockForm").hidden=stat.k!=="locked";
+  const txt={busy:"Syncing…",ok:"Synced "+ago(S.last),offline:"Offline. Last synced "+ago(S.last),locked:"Locked on this phone",idle:"Last synced "+ago(S.last),bad:stat.msg};
+  $("syncStat").textContent=txt[stat.k]||"";$("syncDot").className="dot"+(stat.k==="ok"?" ok":stat.k==="bad"||stat.k==="locked"?" bad":"")}
+$("syncForm").addEventListener("submit",async ev=>{ev.preventDefault();
+  const repo=$("sRepo").value.trim().replace(/^https?:\/\/github\.com\//,"").replace(/\/$/,""),token=$("sTok").value.trim(),pass=$("sPass").value,msg=$("sMsg");
+  if(!/^[A-Za-z0-9-]+\/[A-Za-z0-9._-]+$/.test(repo)){msg.textContent="Enter the repository as name/repository.";return}
+  if(!token){msg.textContent="Paste your access token.";return}
+  if(pass.length<10){msg.textContent="Use a passphrase of at least 10 characters.";return}
+  if(pass!==$("sPass2").value){msg.textContent="The two passphrases don't match.";return}
+  $("sGo").disabled=true;msg.textContent="Connecting…";
+  try{
+    const r=await gh("GET","/repos/"+repo,null,token);
+    if(r.status===404||r.status===403)throw{m:"Can't reach that repository. Check the name, and that the token has access to it."};
+    if(r.status!==200)throw{m:"GitHub answered with error "+r.status+"."};
+    if(!r.j||r.j.private!==true)throw{m:"That repository is public. Use a private one."};
+    const g=await gh("GET",filePath(repo),null,token);
+    let salt,iter=ITER,f=null;
+    if(g.status===200){f=JSON.parse(td.decode(b64d(g.j.content)));salt=f.kdf.salt;iter=+f.kdf.iterations||ITER}
+    else if(g.status===404)salt=b64e(crypto.getRandomValues(new Uint8Array(16)));
+    else throw{m:"GitHub answered with error "+g.status+"."};
+    const key=await deriveKey(pass,b64d(salt),iter);
+    if(f){try{await unseal(key,f)}catch(e){throw{m:"That passphrase doesn't match the one already used for this repository."}}}
+    try{await keyPut(key)}catch(e){}
+    KEYOBJ=key;S={on:true,repo,token,salt,iter,last:0};saveS();
+    $("syncForm").reset();msg.textContent="";$("syncSetup").open=false;renderSync();await sync();
+  }catch(e){msg.textContent=e&&e.m?e.m:e&&e.kind==="auth"?"GitHub rejected that token.":e&&e.kind==="offline"?"No connection. Try again when you're online.":"Couldn't connect. Check the details and try again."}
+  finally{$("sGo").disabled=false}});
+$("unlockForm").addEventListener("submit",async ev=>{ev.preventDefault();const u=$("uMsg");u.textContent="Checking…";
+  try{const key=await deriveKey($("uPass").value,b64d(S.salt),S.iter);
+    const g=await gh("GET",filePath(S.repo));if(g.status===200)await unseal(key,JSON.parse(td.decode(b64d(g.j.content))));
+    try{await keyPut(key)}catch(e){}KEYOBJ=key;$("uPass").value="";u.textContent="";await sync()}
+  catch(e){u.textContent=e&&e.kind==="pass"?"That passphrase doesn't match.":"Couldn't check it right now. Try again when you're online."}});
+$("syncNow").addEventListener("click",()=>sync());
+$("syncOffBtn").addEventListener("click",async()=>{const b=$("syncOffBtn");
+  if(!b.dataset.sure){b.dataset.sure="1";b.firstChild.textContent="Tap again to turn off";return}
+  delete b.dataset.sure;b.firstChild.textContent="Turn off sync on this phone";
+  S=null;KEYOBJ=null;saveS();try{await keyDel()}catch(e){}setStat("idle");renderSync()});
+window.addEventListener("online",()=>sync());
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"&&S&&S.on&&Date.now()-(S.last||0)>30000)sync()});
+setInterval(()=>{if(!$("p-more").hidden)renderSync()},30000);
+
 /* ----- start ----- */
 $("dateSub").textContent=fmt(today,{weekday:"long",day:"numeric",month:"long"});
 entries=load();
@@ -584,6 +728,7 @@ const back=resume();
 if(!back||!back.restored){if(entries.has(today))showTodayResult();else startCheck()}
 renderHistory();
 if(back&&TABS.includes(back.tab))showTab(back.tab);
+renderSync();if(S&&S.on)sync();
 try{navigator.storage?.persist?.()}catch(e){}
 if("serviceWorker" in navigator)window.addEventListener("load",()=>{navigator.serviceWorker.register("sw.js").catch(()=>{})});
 }
