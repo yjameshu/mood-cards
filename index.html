@@ -1,0 +1,361 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Mood Cards</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Mood Cards">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#efe5f2" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#1b1120" media="(prefers-color-scheme: dark)">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,650&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: calm, private, a little tender: a daily ritual, not a dashboard.
+   IDEA: a hand of twenty cards dealt one at a time, like a reading.
+   PICTURE: the current card, large, on a small fanned stack.
+   COLOUR and TYPE: plum ground, white cards, one persimmon accent; Fraunces words, Inter UI.
+   LAYOUT: one column: card and answers first, then today's score, then history. */
+:root{color-scheme:light dark;--bg:light-dark(#efe5f2,#1b1120);--ink:light-dark(#2a1430,#f3eaf5);--mut:light-dark(#6b5871,#b8a5be);--card:light-dark(#ffffff,#2c1d32);--line:light-dark(#dccbe2,#43304a);--acc:light-dark(#d9561f,#f07a45);--plum:light-dark(#5b2a68,#c99ad6);--sh:light-dark(#5b2a6838,#000000a0);--pos:light-dark(#2f6f62,#7fc7b5);--neg:light-dark(#b23a48,#f08a95)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,.serif{font-family:Fraunces,Georgia,serif;font-weight:650;line-height:1.05;text-wrap:balance;margin:0}
+.wrap{max-width:640px;margin:0 auto;padding:max(clamp(20px,4vw,40px),env(safe-area-inset-top)) max(5vw,16px,env(safe-area-inset-right)) calc(56px + env(safe-area-inset-bottom)) max(5vw,16px,env(safe-area-inset-left))}
+summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:center}
+button{font:inherit;color:inherit;cursor:pointer}button:focus-visible,textarea:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.muted{color:var(--mut)}.small{font-size:13px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<style>
+header{display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap;margin-bottom:18px}
+header h1{font-size:32px}
+#banner{margin:0 0 14px;padding:10px 14px;border-radius:12px;background:var(--card);border:1px solid var(--line);font-size:14px}
+#banner:empty{display:none}
+</style>
+<header><h1>Mood Cards</h1><span id="today" class="muted"></span></header>
+<p id="banner" role="status"></p>
+
+<style>
+#check .top{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+.ghost{background:none;border:1px solid var(--line);border-radius:999px;padding:8px 16px;min-height:44px}
+.ghost:disabled{opacity:.35;cursor:default}
+.bar{height:6px;border-radius:6px;background:var(--line);overflow:hidden}
+.bar>i{display:block;height:100%;background:var(--acc);border-radius:6px;transition:width .3s}
+.stack{position:relative;margin:20px auto 18px;width:min(100%,290px);aspect-ratio:5/7}
+.stack::before,.stack::after{content:"";position:absolute;inset:0;border-radius:18px;background:var(--card);border:1px solid var(--line);opacity:.6}
+.stack::before{transform:rotate(-5deg) translate(-8px,4px)}.stack::after{transform:rotate(4deg) translate(8px,6px);opacity:.8}
+#card{position:absolute;inset:0;z-index:1;perspective:1200px;cursor:pointer;border-radius:18px;-webkit-tap-highlight-color:transparent}
+#card.in{animation:deal .32s ease-out}
+@keyframes deal{from{transform:translateX(44px) rotate(5deg);opacity:0}to{transform:none;opacity:1}}
+#inner{position:absolute;inset:0;transform-style:preserve-3d;transition:transform .45s cubic-bezier(.3,.7,.3,1)}
+#inner.snap{transition:none}
+.face{position:absolute;inset:0;border-radius:18px;-webkit-backface-visibility:hidden;backface-visibility:hidden;display:grid;grid-template-rows:minmax(0,1fr) minmax(0,1fr);padding:14px 14px;box-shadow:0 24px 44px -22px var(--sh)}
+.front{background:var(--card);border:1px solid var(--line);color:var(--plum)}
+.back{transform:rotateY(180deg);background:var(--plum);color:var(--card)}
+.half{display:flex;flex-direction:column;align-items:center;text-align:center;gap:2px;transition:opacity .3s}
+.half.inv{transform:rotate(180deg)}
+#inner[data-r="0"] .half.inv,#inner[data-r="1"] .half:not(.inv){opacity:.38}
+.num{font:650 40px/1 Fraunces,Georgia,serif}
+.lab{font-size:13px;font-weight:600;letter-spacing:.02em}
+.w{font:650 clamp(26px,7vw,32px)/1.1 Fraunces,Georgia,serif;margin-top:auto}
+.g{font-size:13px;opacity:.8;line-height:1.3;margin-bottom:6px}
+.back .lab,.back .g{color:var(--card)}
+.ctl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;max-width:420px;margin:0 auto 10px}
+.ctl .ghost{background:var(--card);font-weight:600}
+#choose{display:block;width:100%;max-width:420px;margin:0 auto;min-height:52px;font-size:17px}
+.hint{text-align:center;font-size:13px;margin:10px 0 0}
+</style>
+<section id="check">
+  <div class="top"><button class="ghost" id="back" type="button">← Back</button><span class="muted small" id="count"></span></div>
+  <div class="bar"><i id="prog"></i></div>
+  <div class="stack"><div id="card" role="button" tabindex="0" aria-label="Flip card">
+    <div id="inner" data-r="0">
+      <div class="face front">
+        <div class="half"><span class="num">3</span><span class="lab">Extremely</span><b class="w"></b><span class="g"></span></div>
+        <div class="half inv"><span class="num">2</span><span class="lab">Quite a bit</span><b class="w"></b><span class="g"></span></div>
+      </div>
+      <div class="face back">
+        <div class="half"><span class="num">1</span><span class="lab">A little</span><b class="w"></b><span class="g"></span></div>
+        <div class="half inv"><span class="num">0</span><span class="lab">Not at all</span><b class="w"></b><span class="g"></span></div>
+      </div>
+    </div>
+  </div></div>
+  <div class="ctl"><button class="ghost" id="flip" type="button">↺ Flip over</button><button class="ghost" id="spin" type="button">⇅ Turn round</button></div>
+  <button class="solid" id="choose" type="button">Choose</button>
+  <p class="hint muted">Tap the card to flip it over, or turn it round, until the answer at the top fits how you feel right now. Then choose it.</p>
+</section>
+
+<style>
+#result{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:24px clamp(18px,4vw,28px);box-shadow:0 24px 44px -26px var(--sh)}
+#result .head{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap}
+#score{font-size:clamp(72px,20vw,104px);color:var(--plum);margin:6px 0 2px}
+#delta{margin:0 0 18px;font-weight:500}
+.scale{position:relative;height:10px;border-radius:10px;background:linear-gradient(90deg,var(--neg),var(--line) 50%,var(--pos));margin:6px 0 4px}
+#marker{position:absolute;top:-6px;width:4px;height:22px;border-radius:3px;background:var(--ink);transform:translateX(-50%);transition:left .4s}
+.ends{display:flex;justify-content:space-between;font-size:13px;color:var(--mut)}
+.pn{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:8px 12px;align-items:center;margin:20px 0 6px;font-size:14px}
+.pn .bar{height:8px}.pn .p>i{background:var(--pos)}.pn .n>i{background:var(--neg)}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 18px}
+.chip{padding:4px 10px;border-radius:999px;font-size:13px;border:1px solid var(--line)}
+.chip.p{color:var(--pos)}.chip.n{color:var(--neg)}
+label[for=note]{font-weight:600;display:block;margin-bottom:6px}
+textarea{width:100%;min-height:84px;font:16px/1.5 Inter,sans-serif;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:10px 12px;resize:vertical}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:12px}
+.solid{background:var(--acc);color:#fff;border:0;border-radius:999px;padding:10px 22px;min-height:44px;font-weight:600}
+.solid:disabled{opacity:.6;cursor:default}
+#saveMsg{font-size:14px}
+</style>
+<section id="result" hidden>
+  <div class="head"><h2 id="resDate" style="font-size:24px">Today</h2><button class="ghost" id="redo" type="button">Take it again</button></div>
+  <div id="score" class="serif"></div>
+  <p id="delta" class="muted"></p>
+  <div class="scale"><span id="marker"></span></div>
+  <div class="ends"><span>Low</span><span>Balanced</span><span>High</span></div>
+  <div class="pn">
+    <span>Positive</span><div class="bar p"><i id="pa"></i></div><span id="paN"></span>
+    <span>Negative</span><div class="bar n"><i id="na"></i></div><span id="naN"></span>
+  </div>
+  <div id="chips" class="chips"></div>
+  <label for="note">Note</label>
+  <textarea id="note" maxlength="2000" placeholder="What's going on today? (optional)"></textarea>
+  <div class="row"><button class="solid" id="save" type="button">Save check-in</button><span id="saveMsg" class="muted" role="status"></span></div>
+</section>
+
+<style>
+#hist{margin-top:44px}
+#hist .head{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+#hist h2{font-size:28px}
+.seg{display:flex;border:1px solid var(--line);border-radius:999px;overflow:hidden}
+.seg button{background:none;border:0;padding:8px 14px;min-height:40px;font-size:14px}
+.seg button[aria-pressed=true]{background:var(--plum);color:var(--card)}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:16px 0}
+.stats div{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 12px}
+.stats b{display:block;font:650 24px Fraunces,Georgia,serif;color:var(--plum)}
+.stats span{font-size:13px;color:var(--mut)}
+.fig{position:relative;min-height:220px;background:var(--card);border:1px solid var(--line);border-radius:16px}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.empty{position:absolute;inset:0;display:grid;place-items:center;padding:20px;text-align:center;color:var(--mut);font-size:14px}
+#list{list-style:none;padding:0;margin:16px 0 0}
+#list li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;align-items:center;padding:12px 4px;border-bottom:1px solid var(--line)}
+#list .open{background:none;border:0;text-align:left;padding:0;display:grid;grid-template-columns:7.5em 3.5em minmax(0,1fr);gap:10px;align-items:baseline;min-height:44px}
+#list .sc{font:650 20px Fraunces,Georgia,serif;color:var(--plum);text-align:right;white-space:nowrap}
+#list .nt{color:var(--mut);font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#list .del{background:none;border:0;color:var(--mut);font-size:13px;min-height:44px;padding:0 6px}
+#list .del.sure{color:var(--neg);font-weight:600}
+@media(max-width:520px){#list .open{grid-template-columns:6.2em 3em minmax(0,1fr)}}
+.tools{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}
+#csvBox{width:100%;margin-top:10px;font-size:13px;min-height:120px}
+footer{margin-top:36px;font-size:13px;color:var(--mut)}
+footer p{margin:0 0 8px}
+</style>
+<section id="hist">
+  <div class="head"><h2>Your history</h2>
+    <div class="seg" role="group" aria-label="Range"><button type="button" data-r="30" aria-pressed="true">30 days</button><button type="button" data-r="90" aria-pressed="false">90 days</button><button type="button" data-r="0" aria-pressed="false">All</button></div>
+  </div>
+  <div class="stats"><div><b id="s7">–</b><span>Last 7 check-ins</span></div><div><b id="s30">–</b><span>Last 30 days</span></div><div><b id="sN">0</b><span>Check-ins</span></div></div>
+  <div class="fig"><svg id="chart" role="img" aria-label="Mood score over time"></svg><div class="empty" id="chartEmpty">Your scores will appear here after your first saved check-in.</div></div>
+  <ul id="list"></ul>
+  <div class="tools"><button class="ghost" id="more" type="button" hidden>Show all</button><button class="ghost" id="backup" type="button">Back up</button><button class="ghost" id="copy" type="button">Copy as CSV</button></div>
+  <textarea id="csvBox" hidden readonly aria-label="CSV export"></textarea>
+  <details id="imp" style="margin-top:18px"><summary>Import check-ins</summary>
+    <p class="small muted" style="margin-top:0">Choose a backup file, or paste a backup or the CSV from the earlier Claude version. Imported days replace any day with the same date.</p>
+    <textarea id="impText" aria-label="Paste backup or CSV" placeholder="Paste here"></textarea>
+    <div class="row"><input type="file" id="impFile" accept=".json,.csv,application/json,text/csv" aria-label="Backup file"><button class="solid" id="impGo" type="button">Import</button><span id="impMsg" class="small muted" role="status"></span></div>
+  </details>
+</section>
+
+<footer>
+  <p>Twenty adjectives from the PANAS mood scale (Watson, Clark &amp; Tellegen, 1988), rated 0–3. Your score is positive minus negative, scaled to 0–100%: 50% means they balance out.</p>
+  <p>Check-ins are stored only on this device and never sent anywhere. Tap Back up now and then so you keep them if you change or lose your phone. This is a personal tracker, not a diagnostic tool.</p>
+</footer>
+</div>
+
+<script>
+{
+const POS=[["Active","Full of energy, on the go"],["Alert","Awake, sharp, switched on"],["Attentive","Focused and paying attention"],["Determined","Set on getting things done"],["Enthusiastic","Keen and eager"],["Excited","Buzzing, looking forward to things"],["Inspired","Full of ideas and motivation"],["Interested","Curious and engaged"],["Proud","Pleased with yourself"],["Strong","Capable and resilient"]];
+const NEG=[["Afraid","Fearful of something"],["Ashamed","Embarrassed about yourself"],["Distressed","Troubled and hurting"],["Guilty","Feeling you've done wrong"],["Hostile","Angry towards others"],["Irritable","Easily annoyed"],["Jittery","Restless and on edge"],["Nervous","Anxious or worried"],["Scared","Frightened"],["Upset","Unhappy or shaken"]];
+const WORDS=[...POS.map(([w,g])=>({w,g,s:1})),...NEG.map(([w,g])=>({w,g,s:-1}))];
+const LAB=["Not at all","A little","Quite a bit","Extremely"];
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const ymd=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+const parse=s=>{const[y,m,d]=s.split("-").map(Number);return new Date(y,m-1,d)};
+const fmt=(s,o)=>parse(s).toLocaleDateString("en-GB",o||{weekday:"short",day:"numeric",month:"short"});
+const today=ymd(new Date());
+let entries=new Map(),col=null,view="check",deck=[],i=0,ratings={},touched=false,current=null,range=30,showAll=false,pendingDel=null,saving=false;
+
+$("today").textContent=fmt(today,{weekday:"long",day:"numeric",month:"long"});
+const banner=t=>{$("banner").textContent=t};
+const sorted=()=>[...entries.values()].sort((a,b)=>a.date<b.date?-1:1);
+function show(v){view=v;$("check").hidden=v!=="check";$("result").hidden=v!=="result"}
+function shuffle(a){for(let k=a.length-1;k>0;k--){const j=Math.floor(Math.random()*(k+1));[a[k],a[j]]=[a[j],a[k]]}return a}
+
+function startCheck(){deck=shuffle(WORDS.slice());i=0;ratings={};touched=false;show("check");renderCard()}
+let fl=0,sp=0;
+const valOf=()=>fl%2===0?(sp%2===0?3:2):(sp%2===0?1:0);
+function setTurn(){const inn=$("inner");inn.style.transform=`rotateY(${fl*180}deg) rotateZ(${sp*180}deg)`;inn.dataset.r=sp%2;$("choose").textContent="Choose “"+LAB[valOf()]+"”"}
+function renderCard(v){
+  const c=deck[i];
+  for(const el of document.querySelectorAll("#inner .w"))el.textContent=c.w;
+  for(const el of document.querySelectorAll("#inner .g"))el.textContent=c.g;
+  $("count").textContent="Card "+(i+1)+" of "+deck.length;
+  $("prog").style.width=(i/deck.length*100)+"%";$("back").disabled=i===0;
+  if(v==null)v=Math.floor(Math.random()*4);
+  fl=v>=2?0:1;sp=v===3||v===1?0:1;
+  const inn=$("inner");inn.classList.add("snap");setTurn();void inn.offsetWidth;inn.classList.remove("snap");
+  const el=$("card");el.classList.remove("in");void el.offsetWidth;el.classList.add("in");
+}
+const flip=()=>{fl++;setTurn()},spin=()=>{sp++;setTurn()};
+$("card").addEventListener("click",flip);
+$("card").addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();flip()}});
+$("flip").addEventListener("click",flip);$("spin").addEventListener("click",spin);
+document.addEventListener("keydown",e=>{
+  const a=document.activeElement;
+  if(view!=="check"||(a&&a!==document.body&&!$("check").contains(a)))return;
+  if(e.key==="ArrowLeft"||e.key==="ArrowRight"){e.preventDefault();flip()}
+  else if(e.key==="ArrowUp"||e.key==="ArrowDown"){e.preventDefault();spin()}
+});
+function compute(r){let pa=0,na=0;for(const x of WORDS){const v=r[x.w]||0;if(x.s>0)pa+=v;else na+=v}return{pa,na,score:Math.round((pa-na+30)/60*100)}}
+
+$("choose").addEventListener("click",()=>{
+  ratings[deck[i].w]=valOf();touched=true;i++;
+  if(i>=deck.length){const prev=entries.get(today);current={date:today,...compute(ratings),ratings:{...ratings},note:prev?.note||"",ts:Date.now()};renderResult(current,false)}
+  else renderCard();
+});
+$("back").addEventListener("click",()=>{if(i>0){i--;const v=ratings[deck[i].w];delete ratings[deck[i].w];renderCard(v)}});
+$("redo").addEventListener("click",startCheck);
+
+function renderResult(e,saved){
+  show("result");
+  $("resDate").textContent=e.date===today?"Today":fmt(e.date,{weekday:"long",day:"numeric",month:"long"});
+  $("redo").hidden=e.date!==today;
+  $("score").textContent=e.score+"%";$("marker").style.left=e.score+"%";
+  $("pa").style.width=(e.pa/30*100)+"%";$("na").style.width=(e.na/30*100)+"%";
+  $("paN").textContent=e.pa+" / 30";$("naN").textContent=e.na+" / 30";
+  const prev=sorted().filter(x=>x.date<e.date).pop();
+  if(prev){const d=e.score-prev.score;$("delta").textContent=(d>0?"Up "+d+" points":d<0?"Down "+(-d)+" points":"Same score")+" since "+fmt(prev.date)}
+  else $("delta").textContent="Your first check-in";
+  const top=WORDS.filter(x=>(e.ratings?.[x.w]||0)>=2).sort((a,b)=>e.ratings[b.w]-e.ratings[a.w]);
+  $("chips").innerHTML=top.length?top.map(x=>`<span class="chip ${x.s>0?"p":"n"}">${esc(x.w)} · ${esc(LAB[e.ratings[x.w]].toLowerCase())}</span>`).join(""):`<span class="muted small">Nothing rated “quite a bit” or higher.</span>`;
+  $("note").value=e.note||"";
+  $("save").textContent=saved?"Update note":"Save check-in";$("save").disabled=false;$("saveMsg").textContent=saved?"Saved":"";
+}
+
+const KEY="moodcards.v1";
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,Math.round(+v||0)));
+function clean(x,d){const r={};for(const w of WORDS){const v=x.ratings?.[w.w];if(v!==undefined&&v!=="")r[w.w]=clamp(v,0,3)}
+  return{date:d,score:clamp(x.score,0,100),pa:clamp(x.pa,0,30),na:clamp(x.na,0,30),ratings:r,note:String(x.note??"").slice(0,2000),ts:+x.ts||Date.now()}}
+const okDate=d=>/^\d{4}-\d\d-\d\d$/.test(d||"");
+function load(){try{const o=JSON.parse(localStorage.getItem(KEY)||"{}");const m=new Map();for(const[d,x]of Object.entries(o.entries||{}))if(okDate(d)&&x&&Number.isFinite(+x.score))m.set(d,clean(x,d));return m}catch(e){banner("Couldn't read saved check-ins on this device.");return new Map()}}
+function persist(){try{localStorage.setItem(KEY,JSON.stringify({v:1,entries:Object.fromEntries(entries)}));return true}catch(e){banner("Couldn't save on this device. Storage may be full or turned off.");return false}}
+function save(){
+  if(!current)return;
+  current.note=$("note").value.trim().slice(0,2000);current.ts=Date.now();
+  entries.set(current.date,clean(current,current.date));
+  if(persist()){$("saveMsg").textContent="Saved";$("save").textContent="Update note";touched=false}
+  renderHistory();
+}
+$("save").addEventListener("click",save);
+
+const avg=a=>a.length?Math.round(a.reduce((s,x)=>s+x.score,0)/a.length)+"%":"–";
+function renderHistory(){
+  const all=sorted();
+  $("sN").textContent=all.length;$("s7").textContent=avg(all.slice(-7));
+  const cut=new Date();cut.setDate(cut.getDate()-29);$("s30").textContent=avg(all.filter(x=>x.date>=ymd(cut)));
+  const desc=all.slice().reverse(),shown=showAll?desc:desc.slice(0,14);
+  $("more").hidden=showAll||desc.length<=14;
+  $("list").innerHTML=shown.map(x=>`<li><button class="open" type="button" data-d="${esc(x.date)}"><span>${esc(fmt(x.date))}</span><span class="sc">${esc(x.score)}%</span><span class="nt">${esc(x.note||"")}</span></button><button class="del${pendingDel===x.date?" sure":""}" type="button" data-x="${esc(x.date)}">${pendingDel===x.date?"Confirm delete":"Delete"}</button></li>`).join("");
+  draw();
+}
+$("list").addEventListener("click",async ev=>{
+  const o=ev.target.closest(".open"),d=ev.target.closest(".del");
+  if(o){const e=entries.get(o.dataset.d);if(e){current={...e,ratings:{...(e.ratings||{})}};renderResult(current,true);touched=false;$("result").scrollIntoView({behavior:"smooth",block:"start"})}}
+  if(d){const k=d.dataset.x;if(pendingDel!==k){pendingDel=k;renderHistory();return}
+    pendingDel=null;
+    entries.delete(k);persist();renderHistory();
+    if(current&&current.date===k&&view==="result"){current=null;startCheck()}}
+});
+$("more").addEventListener("click",()=>{showAll=true;renderHistory()});
+for(const b of document.querySelectorAll("[data-r]"))b.addEventListener("click",()=>{range=+b.dataset.r;for(const x of document.querySelectorAll("[data-r]"))x.setAttribute("aria-pressed",x===b);draw()});
+
+const svg=$("chart");
+function draw(){
+  const W=svg.clientWidth,H=svg.clientHeight;if(!W||!H)return;
+  let pts=sorted();
+  if(range){const c=new Date();c.setDate(c.getDate()-(range-1));pts=pts.filter(x=>x.date>=ymd(c))}
+  $("chartEmpty").hidden=pts.length>0;
+  if(!pts.length){svg.innerHTML="";return}
+  const L=W<520?30:38,R=14,T=16,B=28,narrow=W<520;
+  const t0=range?(()=>{const c=new Date();c.setDate(c.getDate()-(range-1));return parse(ymd(c)).getTime()})():parse(pts[0].date).getTime();
+  const t1=parse(today).getTime(),span=Math.max(t1-t0,864e5);
+  const X=s=>L+(parse(s).getTime()-t0)/span*(W-L-R),Y=v=>T+(1-v/100)*(H-T-B);
+  let g="";
+  for(const v of [0,25,50,75,100])g+=`<line x1="${L}" x2="${W-R}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)" ${v===50?'stroke-dasharray="4 4"':""}/><text x="${L-6}" y="${Y(v)+4}" text-anchor="end" font-size="11" fill="var(--mut)">${v}</text>`;
+  g+=`<text x="${L}" y="${H-8}" font-size="11" fill="var(--mut)">${esc(fmt(ymd(new Date(t0)),{day:"numeric",month:"short"}))}</text><text x="${W-R}" y="${H-8}" text-anchor="end" font-size="11" fill="var(--mut)">Today</text>`;
+  if(pts.length>1)g+=`<polyline fill="none" stroke="var(--plum)" stroke-width="2.5" stroke-linejoin="round" points="${pts.map(p=>X(p.date)+","+Y(p.score)).join(" ")}"/>`;
+  const r=pts.length>60?2.5:4;
+  g+=pts.map(p=>`<circle cx="${X(p.date)}" cy="${Y(p.score)}" r="${p.date===today?r+2:r}" fill="${p.date===today?"var(--acc)":"var(--plum)"}" stroke="var(--card)" stroke-width="1.5"><title>${esc(fmt(p.date))}: ${esc(p.score)}%</title></circle>`).join("");
+  svg.innerHTML=g;
+}
+const ro=new ResizeObserver(draw);ro.observe(svg);
+
+$("copy").addEventListener("click",async()=>{
+  const head=["date","score","positive","negative","note",...WORDS.map(x=>x.w)];
+  const q=v=>{const s=String(v??"");return /[",\n]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s};
+  const csv=[head.join(","),...sorted().map(e=>[e.date,e.score,e.pa,e.na,e.note,...WORDS.map(x=>e.ratings?.[x.w]??"")].map(q).join(","))].join("\n");
+  try{await navigator.clipboard.writeText(csv);$("copy").textContent="Copied";setTimeout(()=>$("copy").textContent="Copy as CSV",2000)}
+  catch(e){const b=$("csvBox");b.hidden=false;b.value=csv;b.focus();b.select()}
+});
+
+function backupJSON(){return JSON.stringify({app:"mood-cards",v:1,exported:new Date().toISOString(),entries:Object.fromEntries(entries)})}
+$("backup").addEventListener("click",async()=>{
+  const name="mood-cards-backup-"+today+".json",txt=backupJSON();
+  try{const f=new File([txt],name,{type:"application/json"});if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:"Mood Cards backup"});return}}
+  catch(e){if(e&&e.name==="AbortError")return}
+  const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([txt],{type:"application/json"}));a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1500);
+});
+function parseCSV(t){const rows=[];let row=[],f="",q=false;
+  for(let k=0;k<t.length;k++){const c=t[k];
+    if(q){if(c==='"'){if(t[k+1]==='"'){f+='"';k++}else q=false}else f+=c}
+    else if(c==='"')q=true;else if(c===","){row.push(f);f=""}
+    else if(c==="\n"||c==="\r"){if(c==="\r"&&t[k+1]==="\n")k++;row.push(f);rows.push(row);row=[];f=""}
+    else f+=c}
+  if(f||row.length){row.push(f);rows.push(row)}return rows}
+function importText(t){
+  t=t.trim();let n=0;
+  if(t.startsWith("{")){const o=JSON.parse(t);for(const[d,x]of Object.entries(o.entries||{}))if(okDate(d)&&x&&Number.isFinite(+x.score)){entries.set(d,clean(x,d));n++}}
+  else{const rows=parseCSV(t),h=(rows.shift()||[]).map(x=>x.trim()),ix=k=>h.indexOf(k);
+    if(ix("date")<0||ix("score")<0)throw new Error("no header");
+    for(const r of rows){const d=(r[ix("date")]||"").trim();if(!okDate(d)||r[ix("score")]===undefined)continue;
+      const ratings={};for(const w of WORDS){const j=ix(w.w);if(j>=0)ratings[w.w]=r[j]}
+      entries.set(d,clean({score:r[ix("score")],pa:r[ix("positive")],na:r[ix("negative")],note:ix("note")>=0?r[ix("note")]:"",ratings},d));n++}}
+  return n}
+$("impGo").addEventListener("click",async()=>{
+  const f=$("impFile").files[0];let t=$("impText").value;
+  try{if(f)t=await f.text();if(!t.trim()){$("impMsg").textContent="Nothing to import yet.";return}
+    const n=importText(t);persist();renderHistory();
+    $("impMsg").textContent=n?n+(n===1?" day":" days")+" imported.":"No check-ins found in that.";
+    $("impText").value="";$("impFile").value="";
+  }catch(e){$("impMsg").textContent="Couldn't read that. Use a Mood Cards backup or the CSV copy."}
+});
+
+startCheck();
+entries=load();renderHistory();
+if(entries.has(today)){current={...entries.get(today),ratings:{...entries.get(today).ratings}};renderResult(current,true)}
+try{navigator.storage?.persist?.()}catch(e){}
+if("serviceWorker" in navigator)window.addEventListener("load",()=>{navigator.serviceWorker.register("sw.js").catch(()=>{})});
+}
+</script>
+</body>
+</html>
