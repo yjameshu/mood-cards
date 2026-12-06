@@ -196,7 +196,15 @@ h2.sh{font:600 13px var(--fu);color:var(--mut);margin:24px 4px 8px}
 .bar{height:8px;border-radius:8px;background:var(--sep);overflow:hidden}
 .bar i{display:block;height:100%;border-radius:8px}
 .bar.p i{background:var(--pos)}.bar.n i{background:var(--neg)}
-.chips{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0 16px}
+.mh{font:600 13px var(--fu);color:var(--mut);margin:20px 4px 8px}
+[data-skin=notebook] .mh{font:700 24px var(--fd);color:var(--ink);margin:18px 0 4px}
+.moves{list-style:none;margin:0 0 18px;padding:2px 14px;background:var(--panel);border-radius:var(--rp)}
+.moves li{display:grid;grid-template-columns:minmax(0,1fr) auto 16px;gap:10px;align-items:center;padding:10px 0}
+.moves li+li{border-top:1px solid var(--sep)}
+.mw{font-weight:600}[data-skin=notebook] .mw{font:700 22px var(--fd)}
+.mv{font-size:14px;color:var(--mut);white-space:nowrap}.mv b{color:var(--ink);font-weight:600}
+.ma{font-size:13px;text-align:center}.ma.up{color:var(--pos)}.ma.down{color:var(--neg)}
+.res .msg{display:block;margin:0 0 16px}
 .chip{padding:5px 11px;border-radius:999px;font-size:13px;background:var(--panel);border:1px solid var(--sep)}
 .chip b{font-weight:600}
 .nl{display:block;font-weight:600;font-size:14px;color:var(--mut)}
@@ -364,7 +372,7 @@ div.lrow{cursor:default}div.lrow b{font-weight:500}
     <p>Twenty words from the PANAS mood scale (Watson, Clark &amp; Tellegen, 1988), each rated 0 to 3. Your score is the positive total minus the negative total, scaled to 0–100%. 50% means they balance out.</p>
     <p>Check-ins are stored on this device. If you turn on encrypted sync, they are also saved to your private GitHub repository, encrypted on the phone before they leave it. Without sync, nothing is sent anywhere.</p>
     <p>A personal tracker, not a diagnostic tool.</p>
-    <p>Version 6</p>
+    <p>Version 7</p>
   </div>
 </section>
 
@@ -501,12 +509,18 @@ function resHTML(e,ctx){
   const prev=sorted().filter(x=>x.date<e.date).pop();
   let delta="Your first check-in";
   if(prev){const d=e.score-prev.score;const pts=n=>n+(n===1?" point":" points");delta=(d>0?"Up "+pts(d):d<0?"Down "+pts(-d):"Same score")+" since "+fmt(prev.date)}
-  const top=WORDS.filter(x=>(e.ratings[x.w]||0)>=2).sort((a,b)=>e.ratings[b.w]-e.ratings[a.w]);
-  const chips=top.length?top.map(x=>`<span class="chip"><b>${esc(x.w)}</b> · ${esc(LAB[e.ratings[x.w]].toLowerCase())}</span>`).join(""):`<span class="msg">Nothing rated “quite a bit” or higher.</span>`;
+  let moves="";
+  const pr=prev&&prev.ratings&&Object.keys(prev.ratings).length?prev.ratings:null;
+  if(pr&&Object.keys(e.ratings).length){
+    const ds=WORDS.filter(x=>e.ratings[x.w]!==undefined&&pr[x.w]!==undefined&&e.ratings[x.w]!==pr[x.w])
+      .map(x=>({x,a:pr[x.w],b:e.ratings[x.w],d:e.ratings[x.w]-pr[x.w]})).sort((p,q)=>Math.abs(q.d)-Math.abs(p.d)).slice(0,4);
+    moves=`<h3 class="mh">Biggest changes since ${esc(fmt(prev.date))}</h3>`+(ds.length
+      ?`<ul class="moves">${ds.map(({x,a,b,d})=>`<li><span class="mw">${esc(x.w)}</span><span class="mv">${esc(LAB[a])} → <b>${esc(LAB[b])}</b></span><span class="ma ${(d>0)===(x.s>0)?"up":"down"}" aria-label="${(d>0)===(x.s>0)?"Good change":"Harder change"}">${d>0?"▲":"▼"}</span></li>`).join("")}</ul>`
+      :`<p class="msg">You answered every card the same as last time.</p>`)}
   return`<div class="scorebox"><div class="score">${e.score}<small>%</small></div><p class="delta">${esc(delta)}</p></div>
   <div class="scale"><span class="marker" style="left:${e.score}%"></span></div><div class="ends"><span>Low</span><span>Balanced</span><span>High</span></div>
   <div class="pn"><span>Positive</span><div class="bar p"><i style="width:${e.pa/30*100}%"></i></div><span>${e.pa}/30</span><span>Negative</span><div class="bar n"><i style="width:${e.na/30*100}%"></i></div><span>${e.na}/30</span></div>
-  <div class="chips">${chips}</div>
+  ${moves}
   <label class="nl">Note<textarea class="note" maxlength="2000" placeholder="What's going on? (optional)"></textarea></label>
   <div class="row"><button class="btn1 save" type="button">Save note</button><span class="msg" role="status"></span></div>
   ${ctx==="today"?'<button class="btn2 wide redo" type="button">Take it again</button>':'<button class="btn2 wide danger del" type="button">Delete this check-in</button>'}`}
