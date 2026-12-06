@@ -38,7 +38,7 @@ document.querySelector('meta[name="theme-color"]').setAttribute("content",k==="m
 [data-skin=notebook]{
   --fd:Caveat,"Bradley Hand",cursive;--fu:Inter,system-ui,sans-serif;
   --bg:#fbfaf6;--bgimg:repeating-linear-gradient(to bottom,transparent 0 31px,#d6e4f3 31px 32px);
-  --ink:#1f3a8a;--mut:#5d6b8f;--panel:rgba(255,255,255,.75);--sep:#d6e4f3;--sheet:#fbfaf6;
+  --ink:#1f3a8a;--mut:#5d6b8f;--panel:#ffffff;--sep:#d6e4f3;--sheet:#fbfaf6;
   --b1:#1f3a8a;--b1i:#fff;--b2:transparent;--b2i:#1f3a8a;--b2b:#1f3a8a;
   --tab:rgba(251,250,246,.96);--tabi:#8b97b6;--taba:#1f3a8a;
   --deck:#e8e4d6;--front:#fff;--fink:#1f3a8a;--back:#fff3bf;--bink:#3a3a3a;--hi:#1f3a8a;
@@ -72,7 +72,7 @@ document.querySelector('meta[name="theme-color"]').setAttribute("content",k==="m
 @media (prefers-color-scheme:dark){
   [data-skin=table]{--bgimg:radial-gradient(120% 85% at 50% 28%,#1f5c3f 0%,#143f2c 55%,#0a2518 100%);--bg:#143f2c;--sheet:#11382a;--tab:rgba(6,26,17,.94)}
   [data-skin=notebook]{--bg:#1b1e26;--bgimg:repeating-linear-gradient(to bottom,transparent 0 31px,#283042 31px 32px);
-    --ink:#b9c9ff;--mut:#8792b0;--panel:rgba(30,34,44,.8);--sep:#2c3446;--sheet:#1b1e26;--b1:#b9c9ff;--b1i:#1b1e26;--b2i:#b9c9ff;--b2b:#b9c9ff;
+    --ink:#b9c9ff;--mut:#8792b0;--panel:#242936;--sep:#2c3446;--sheet:#1b1e26;--b1:#b9c9ff;--b1i:#1b1e26;--b2i:#b9c9ff;--b2b:#b9c9ff;
     --tab:rgba(27,30,38,.96);--tabi:#6f7a96;--taba:#b9c9ff;--deck:#2a2f3b;--front:#262b38;--fink:#c9d6ff;--back:#3b3624;--bink:#f1e7c0;--hi:#c9d6ff;
     --pos:#6fd39a;--neg:#ff8a80;--line:#b9c9ff;--dot:#b9c9ff;--now:#ff8a80;--grid:#2c3446}
   [data-skin=native]{--bg:#000;--ink:#fff;--mut:#98989f;--panel:#1c1c1e;--sep:#38383a;--sheet:#1c1c1e;--b1:#0a84ff;--b2:rgba(118,118,128,.24);--b2i:#0a84ff;
@@ -101,6 +101,9 @@ main{flex:1;min-height:0;position:relative}
 h1{font:var(--h1);line-height:1.05;margin:0;letter-spacing:-.01em}
 .sub{margin:2px 0 0;color:var(--mut);font-size:15px}
 h2.sh{font:600 13px var(--fu);color:var(--mut);margin:24px 4px 8px}
+/* notebook: boxes are solid index cards resting on the ruled page, so the page rules never run through them */
+[data-skin=notebook] :is(.group,.tile,.fig,.pn,.moves,.skin,.seg){box-shadow:0 1px 2px rgba(30,40,80,.08),0 10px 18px -14px rgba(30,40,80,.4)}
+@media (prefers-color-scheme:dark){[data-skin=notebook] :is(.group,.tile,.fig,.pn,.moves,.skin,.seg){box-shadow:0 1px 2px rgba(0,0,0,.3),0 10px 18px -12px rgba(0,0,0,.6)}}
 [data-skin=notebook] h2.sh{font:700 26px var(--fd);color:var(--ink);margin:22px 0 4px}
 .btn1,.btn2,.pill{border-radius:999px;font-weight:600;min-height:44px;padding:0 18px;border:1.5px solid transparent;transition:transform .12s,opacity .2s}
 .btn1{background:var(--b1);color:var(--b1i)}
@@ -374,7 +377,7 @@ div.lrow{cursor:default}div.lrow b{font-weight:500}
     <p>Twenty words from the PANAS mood scale (Watson, Clark &amp; Tellegen, 1988), each rated 0 to 3. Your score is the positive total minus the negative total, scaled to 0–100%. 50% means they balance out.</p>
     <p>Check-ins are stored on this device. If you turn on encrypted sync, they are also saved to your private GitHub repository, encrypted on the phone before they leave it. Without sync, nothing is sent anywhere.</p>
     <p>A personal tracker, not a diagnostic tool.</p>
-    <p>Version 8</p>
+    <p>Version 9</p>
   </div>
 </section>
 
