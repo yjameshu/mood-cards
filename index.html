@@ -95,6 +95,8 @@ button:focus-visible,textarea:focus-visible,[tabindex]:focus-visible{outline:3px
 main{flex:1;min-height:0;position:relative}
 .panel{position:absolute;inset:0;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;
   padding:calc(env(safe-area-inset-top) + 14px) max(18px,env(safe-area-inset-right)) 28px max(var(--padl,18px),env(safe-area-inset-left))}
+/* iOS 26 softly blurs a band just below the status bar; keep titles clear of it in the home-screen app */
+@media (display-mode:standalone){.panel{padding-top:calc(env(safe-area-inset-top) + 40px)}}
 .ph{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;margin-bottom:12px}
 h1{font:var(--h1);line-height:1.05;margin:0;letter-spacing:-.01em}
 .sub{margin:2px 0 0;color:var(--mut);font-size:15px}
@@ -372,7 +374,7 @@ div.lrow{cursor:default}div.lrow b{font-weight:500}
     <p>Twenty words from the PANAS mood scale (Watson, Clark &amp; Tellegen, 1988), each rated 0 to 3. Your score is the positive total minus the negative total, scaled to 0–100%. 50% means they balance out.</p>
     <p>Check-ins are stored on this device. If you turn on encrypted sync, they are also saved to your private GitHub repository, encrypted on the phone before they leave it. Without sync, nothing is sent anywhere.</p>
     <p>A personal tracker, not a diagnostic tool.</p>
-    <p>Version 7</p>
+    <p>Version 8</p>
   </div>
 </section>
 
